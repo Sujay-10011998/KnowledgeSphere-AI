@@ -1,0 +1,21 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+storage/
+chroma_data/
+*.db
+node_modules/
+.next/
+.next-dev/
+dist/
+build/
+.pytest_cache/
+.coverage
+
+# Frontend test output
+frontend/test-results/
+frontend/playwright-report/

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="KnowledgeSphere AI helps teams organize documents, find trusted answers, and work with knowledge."
+    />
+    <meta name="theme-color" content="#050508" />
+    <title>KnowledgeSphere AI | Document intelligence</title>
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #e6e8f2;
+        background: #050508;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(ellipse 60% 40% at 85% -5%, #6d5bf826 0, transparent 70%),
+          radial-gradient(ellipse 50% 35% at 0% 100%, #22d3ee12 0, transparent 70%),
+          #050508;
+      }
+      main {
+        display: flex;
+        min-height: 100vh;
+        width: min(100% - 40px, 1040px);
+        flex-direction: column;
+        margin: 0 auto;
+        padding: 48px 0 32px;
+      }
+      header { display: flex; align-items: center; gap: 12px; }
+      .mark {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        box-shadow: 0 8px 26px #6d5bf84d;
+      }
+      .brand { font-size: 16px; font-weight: 700; letter-spacing: -.02em; color: #f4f5fb; }
+      .hero {
+        margin-top: 78px;
+        padding: clamp(30px, 6vw, 64px);
+        border: 1px solid #ffffff12;
+        border-radius: 28px;
+        background:
+          radial-gradient(ellipse at 90% 0%, #6d5bf81f 0, transparent 42%),
+          linear-gradient(145deg, #0f1018, #0a0b11);
+        box-shadow: 0 24px 70px #00000080, inset 0 1px 0 #ffffff0a;
+      }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #a99dff;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+      }
+      .eyebrow::before {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #8b7dff;
+        box-shadow: 0 0 12px #8b7dffaa;
+        content: "";
+      }
+      h1 {
+        max-width: 760px;
+        margin: 18px 0 16px;
+        color: #f7f8fc;
+        font-size: clamp(38px, 6vw, 62px);
+        letter-spacing: -.055em;
+        line-height: 1.05;
+      }
+      h1 .accent {
+        background: linear-gradient(100deg, #8b7dff, #22d3ee);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .intro {
+        max-width: 690px;
+        margin: 0;
+        color: #9ba3b9;
+        font-size: 18px;
+        line-height: 1.7;
+      }
+      .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+      .button {
+        display: inline-flex;
+        min-height: 48px;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 0 19px;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        background: linear-gradient(100deg, #5b4bf0, #7c4ee0);
+        color: white;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+        box-shadow: 0 8px 22px #5b4bf04d;
+      }
+      .button:hover { transform: translateY(-1px); box-shadow: 0 12px 28px #5b4bf066; }
+      .button:focus-visible, .github:focus-visible { outline: 3px solid #8b7dff; outline-offset: 3px; }
+      .button.secondary { border-color: #ffffff1f; background: #ffffff08; color: #d9dcea; box-shadow: none; }
+      .button.secondary:hover { border-color: #ffffff3d; }
+      h2 { margin: 46px 0 18px; font-size: 20px; letter-spacing: -.025em; color: #f1f2f8; }
+      .features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .feature {
+        min-height: 132px;
+        padding: 21px;
+        border: 1px solid #ffffff10;
+        border-radius: 17px;
+        background: #ffffff05;
+        transition: border-color .18s ease, background .18s ease;
+      }
+      .feature:hover { border-color: #8b7dff40; background: #ffffff08; }
+      .feature h3 { margin: 0; font-size: 15px; color: #eef0f7; }
+      .feature p { margin: 8px 0 0; color: #8d95ab; font-size: 14px; line-height: 1.6; }
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: auto;
+        padding-top: 30px;
+        color: #6f778d;
+        font-size: 12px;
+      }
+      .github {
+        display: inline-flex;
+        width: 32px;
+        height: 32px;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #ffffff14;
+        border-radius: 9px;
+        color: #9ba3b9;
+        transition: color .18s ease, border-color .18s ease;
+      }
+      .github[href]:hover { border-color: #ffffff38; color: #ffffff; }
+      .github:not([href]) { opacity: .6; }
+      .github svg { width: 16px; height: 16px; }
+      @media (max-width: 640px) {
+        main { width: min(100% - 28px, 1040px); padding-top: 24px; }
+        .hero { margin-top: 44px; border-radius: 21px; }
+        .features { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img class="mark" src="/favicon.png" alt="" width="42" height="42" />
+        <span class="brand">KnowledgeSphere AI</span>
+      </header>
+      <section class="hero" aria-labelledby="overview-title">
+        <span class="eyebrow">Document intelligence platform</span>
+        <h1 id="overview-title">Turn your documents into <span class="accent">trusted answers.</span></h1>
+        <p class="intro">
+          KnowledgeSphere AI helps teams organize their knowledge, find relevant information,
+          and ask questions with AI answers grounded in their documents.
+        </p>
+        <div class="actions">
+          <a class="button" href="/docs">
+            Explore API documentation <span aria-hidden="true">→</span>
+          </a>
+          <a class="button secondary" href="/redoc">View API reference</a>
+        </div>
+        <h2>One place to work with your knowledge</h2>
+        <div class="features">
+          <article class="feature">
+            <h3>Document management</h3>
+            <p>Upload and organize common file types, then track their processing status.</p>
+          </article>
+          <article class="feature">
+            <h3>Grounded AI conversations</h3>
+            <p>Ask questions, summarize documents, and follow citations back to their sources.</p>
+          </article>
+          <article class="feature">
+            <h3>Semantic search</h3>
+            <p>Search across authorized content by meaning, not only exact keywords.</p>
+          </article>
+          <article class="feature">
+            <h3>Knowledge bases and workspaces</h3>
+            <p>Group related documents and keep access organized for teams.</p>
+          </article>
+        </div>
+      </section>
+      <footer>
+        <span>© <span id="years">2026</span> KnowledgeSphere AI · Secure document intelligence for your organization</span>
+        <a class="github" id="github-link" aria-label="KnowledgeSphere AI on GitHub" title="GitHub repository">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+          </svg>
+        </a>
+      </footer>
+    </main>
+    <script>
+      // Paste the repository URL here (keep it in step with GITHUB_REPO_URL in frontend/src/lib/site.ts).
+      const GITHUB_REPO_URL = "";
+      const FIRST_YEAR = 2026;
+
+      const year = new Date().getFullYear();
+      document.getElementById("years").textContent = year > FIRST_YEAR ? `${FIRST_YEAR}–${year}` : String(FIRST_YEAR);
+      if (GITHUB_REPO_URL) {
+        const link = document.getElementById("github-link");
+        link.href = GITHUB_REPO_URL;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      }
+    </script>
+  </body>
+</html>

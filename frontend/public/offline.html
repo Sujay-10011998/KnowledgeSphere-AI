@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b3fee">
+<title>Offline · KnowledgeSphere AI</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif;
+         background: #f5f6fb; color: #0b1020; padding: 1.5rem; }
+  @media (prefers-color-scheme: dark) { body { background: #07080f; color: #f4f5fb; } p { color: #c4c7d4 !important; } }
+  main { max-width: 26rem; text-align: center; }
+  img { width: 64px; height: 64px; border-radius: 16px; }
+  h1 { font-size: 1.35rem; margin: 1rem 0 .5rem; }
+  p { color: #475569; line-height: 1.6; }
+  button { margin-top: 1rem; font: inherit; padding: .6rem 1.1rem; border-radius: .75rem; border: 0;
+           background: #5b3fee; color: #fff; cursor: pointer; }
+  button:focus-visible { outline: 2px solid #8a7dff; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/icons/icon-192.png" alt="">
+  <h1>You're offline</h1>
+  <p>KnowledgeSphere AI needs a connection to reach your documents. Check your network and try again.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+</main>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "description": "Copy to eval_set.json and replace with questions about your own documents. expected_documents are filenames; must_include terms are checked (case-insensitive) in generated answers; should_decline marks questions no document answers.",
+  "cases": [
+    {
+      "id": "docker-stop",
+      "question": "How do I stop a running container?",
+      "expected_documents": ["docker-commands.pdf"],
+      "must_include": ["docker stop"]
+    },
+    {
+      "id": "leave-carry-over",
+      "question": "How many leave days can be carried over to next year?",
+      "expected_documents": ["leave-policy.docx"],
+      "must_include": ["carry"]
+    },
+    {
+      "id": "unanswerable",
+      "question": "What is the boiling point of mercury?",
+      "should_decline": true
+    }
+  ]
+}

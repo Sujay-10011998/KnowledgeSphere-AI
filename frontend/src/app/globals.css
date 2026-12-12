@@ -1,0 +1,280 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------ */
+/* Design tokens                                                       */
+/* ------------------------------------------------------------------ */
+:root {
+  --background: #f5f6fb;
+  --surface: #ffffff;
+  --text: #0b1020;
+  --muted: #475569; /* slate-600: 7:1 on the page background (WCAG AA needs 4.5:1) */
+  --border: #e3e6f0;
+  --primary: #5b3fee;
+  --glow-a: rgba(109, 91, 248, 0.16);
+  --glow-b: rgba(34, 211, 238, 0.11);
+  --glow-c: rgba(236, 72, 153, 0.08);
+  color-scheme: light;
+}
+
+.dark {
+  --background: #07080f;
+  --surface: #0e1018;
+  --text: #f4f5fb;
+  --muted: #9ca3b8;
+  --border: #1d2030;
+  --primary: #8a7dff;
+  --glow-a: rgba(109, 91, 248, 0.22);
+  --glow-b: rgba(34, 211, 238, 0.1);
+  --glow-c: rgba(236, 72, 153, 0.08);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color .3s ease, color .3s ease;
+}
+button, input, textarea, select { font: inherit; }
+/* In the base layer so `outline-none` (fields that draw their own focus ring,
+   like the search bar) can turn it off; everything else keeps a visible ring. */
+@layer base {
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+}
+::selection { background: rgba(109, 91, 248, 0.25); }
+
+/* Slim, theme-aware scrollbars */
+* { scrollbar-width: thin; scrollbar-color: rgba(100, 116, 139, .35) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, .3);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover { background-color: rgba(100, 116, 139, .5); }
+
+/* ------------------------------------------------------------------ */
+/* Components                                                          */
+/* ------------------------------------------------------------------ */
+@layer components {
+  /* Glass surface used by every card, panel and dialog */
+  .surface-card {
+    @apply rounded-2xl border border-slate-200/70 bg-white/80 shadow-soft backdrop-blur-xl
+      dark:border-white/[0.07] dark:bg-zinc-900/55 dark:shadow-[0_1px_0_rgba(255,255,255,.03)_inset,0_18px_40px_-24px_rgba(0,0,0,.8)];
+  }
+  /* Opt-in lift + glow for clickable / showcase cards */
+  .card-hover {
+    @apply transition duration-300 ease-out hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-glow
+      dark:hover:border-brand-500/30;
+  }
+
+  /* Every page enters with a short fade-up instead of popping in */
+  .page-shell {
+    @apply mx-auto w-full max-w-[1600px] animate-fade-up px-4 py-6 sm:px-6 lg:px-8 lg:py-8;
+  }
+  .page-header { @apply mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between; }
+  .page-eyebrow {
+    @apply inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-brand-600 dark:text-brand-300;
+  }
+  .page-title {
+    @apply bg-gradient-to-br from-slate-950 via-slate-800 to-brand-700 bg-clip-text text-2xl font-semibold tracking-tight text-transparent
+      sm:text-[28px] dark:from-white dark:via-zinc-200 dark:to-brand-300;
+  }
+  .muted { @apply text-sm text-slate-600 dark:text-zinc-400; }
+  .gradient-text {
+    @apply animate-gradient-x bg-gradient-to-r from-brand-400 via-cyan-300 to-fuchsia-400 bg-[length:200%_auto] bg-clip-text text-transparent;
+  }
+
+  /* Buttons */
+  .primary-button {
+    @apply relative inline-flex h-10 items-center justify-center gap-2 overflow-hidden rounded-xl
+      bg-gradient-to-r from-brand-600 via-violet-600 to-brand-500 bg-[length:200%_100%] bg-left px-4 text-sm font-medium text-white
+      shadow-[0_6px_20px_-6px_rgba(91,63,238,.65)] transition-all duration-300
+      hover:bg-right hover:shadow-[0_10px_28px_-6px_rgba(91,63,238,.75)] active:scale-[0.98]
+      disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none;
+  }
+  .primary-button::after {
+    content: "";
+    @apply pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent opacity-0 transition-all duration-700;
+  }
+  .primary-button:hover:not(:disabled)::after { @apply left-[120%] opacity-100; }
+
+  .secondary-button {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/80 px-4 text-sm font-medium text-slate-700
+      backdrop-blur transition-all duration-200 hover:border-brand-200 hover:bg-white hover:text-slate-950 active:scale-[0.98]
+      dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200 dark:hover:border-brand-400/40 dark:hover:bg-white/[0.06];
+  }
+  .ghost-icon-button {
+    @apply inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800
+      disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100;
+  }
+
+  /* Inputs */
+  .field {
+    @apply h-10 w-full rounded-xl border border-slate-200 bg-white/80 px-3 text-sm text-slate-900 outline-none transition
+      placeholder:text-slate-500 hover:border-slate-300 focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-500/10
+      dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:hover:border-white/20 dark:focus:border-brand-400/60 dark:focus:bg-white/[0.05];
+  }
+
+  /* Gradient icon tile */
+  .icon-chip {
+    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500/15 to-cyan-400/10 text-brand-600
+      ring-1 ring-inset ring-brand-500/15 dark:from-brand-400/20 dark:to-cyan-400/10 dark:text-brand-200 dark:ring-brand-300/15;
+  }
+
+  /* Status pills */
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize;
+  }
+  .badge-neutral { @apply border-slate-200 bg-slate-50 text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-zinc-300; }
+  .badge-success { @apply border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300; }
+  .badge-warning { @apply border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-300; }
+  .badge-danger { @apply border-red-200 bg-red-50 text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300; }
+  .badge-info { @apply border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-400/20 dark:bg-brand-400/10 dark:text-brand-200; }
+
+  /* Alerts */
+  .alert-error {
+    @apply animate-fade-in rounded-xl border border-red-200 bg-red-50/90 px-4 py-3 text-sm text-red-700
+      dark:border-red-400/20 dark:bg-red-500/10 dark:text-red-300;
+  }
+  .alert-warning {
+    @apply rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs text-amber-800
+      dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-200;
+  }
+
+  /* Dialogs */
+  .modal-backdrop {
+    @apply fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm;
+  }
+  .modal-panel { @apply animate-scale-in; }
+
+  /* Loading placeholders */
+  .skeleton {
+    @apply animate-shimmer rounded-xl bg-[linear-gradient(90deg,rgba(148,163,184,.12)_0%,rgba(148,163,184,.26)_50%,rgba(148,163,184,.12)_100%)] bg-[length:200%_100%];
+  }
+
+  /* Empty states */
+  .empty-state { @apply flex min-h-64 flex-col items-center justify-center px-6 py-10 text-center; }
+  .empty-state-icon {
+    @apply relative mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500/15 to-cyan-400/10 text-brand-500
+      ring-1 ring-inset ring-brand-500/15 dark:text-brand-300;
+  }
+
+  /* Tables */
+  .data-table thead { @apply border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-600 dark:border-white/[0.06] dark:text-zinc-400; }
+  .data-table tbody { @apply divide-y divide-slate-100 dark:divide-white/[0.05]; }
+  .data-table tbody tr { @apply transition-colors hover:bg-brand-50/40 dark:hover:bg-white/[0.025]; }
+
+  /* Staggered entrance for grids/lists: children fade up one after another */
+  .stagger > * { @apply animate-fade-up; }
+  .stagger > *:nth-child(2) { animation-delay: 60ms; }
+  .stagger > *:nth-child(3) { animation-delay: 120ms; }
+  .stagger > *:nth-child(4) { animation-delay: 180ms; }
+  .stagger > *:nth-child(5) { animation-delay: 240ms; }
+  .stagger > *:nth-child(6) { animation-delay: 300ms; }
+  .stagger > *:nth-child(n + 7) { animation-delay: 360ms; }
+
+  /* Dark, glassy controls for the auth screens */
+  .auth-field {
+    @apply h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-white outline-none transition
+      placeholder:text-slate-500 hover:border-white/20 focus:border-brand-400/70 focus:bg-white/[0.07] focus:ring-4 focus:ring-brand-500/20;
+  }
+  .auth-label { @apply mb-2 block text-sm font-medium text-slate-200; }
+}
+
+/* Fine film grain + grid used on hero surfaces */
+@layer utilities {
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgba(148, 163, 184, .08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(148, 163, 184, .08) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  .mask-fade-b { mask-image: linear-gradient(to bottom, black 40%, transparent); }
+  .mask-radial { mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%); }
+}
+
+/* Markdown answers in chat (no typography plugin installed) */
+.chat-markdown { @apply text-sm leading-7 text-slate-700 dark:text-zinc-300; }
+.chat-markdown p { @apply my-2; }
+.chat-markdown ul { @apply my-2 list-disc pl-5; }
+.chat-markdown ol { @apply my-2 list-decimal pl-5; }
+.chat-markdown strong { @apply font-semibold text-slate-900 dark:text-white; }
+.chat-markdown code { @apply rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[0.85em] dark:bg-white/10; }
+.chat-markdown pre { @apply my-3 overflow-x-auto rounded-xl bg-slate-950 p-4 text-slate-100; }
+.chat-markdown pre code { @apply bg-transparent p-0; }
+.chat-markdown h1, .chat-markdown h2, .chat-markdown h3 { @apply mb-2 mt-4 font-semibold text-slate-900 dark:text-white; }
+.chat-markdown a { @apply text-brand-600 underline underline-offset-2 dark:text-brand-300; }
+.chat-markdown > :first-child { @apply mt-0; }
+.chat-markdown li { @apply my-1 pl-1; }
+.chat-markdown li > p { @apply my-0; }
+.chat-markdown h4 { @apply mb-1 mt-3 font-semibold text-slate-900 dark:text-white; }
+.chat-markdown h2 { @apply text-base; }
+.chat-markdown h3 { @apply text-[15px]; }
+.chat-markdown blockquote { @apply my-3 border-l-2 border-brand-300 pl-3 text-slate-500 dark:border-brand-400/40 dark:text-zinc-400; }
+.chat-markdown hr { @apply my-4 border-slate-200 dark:border-white/10; }
+.chat-markdown table { @apply w-full border-collapse text-left text-[13px]; }
+.chat-markdown thead { @apply bg-slate-50 dark:bg-white/[0.04]; }
+.chat-markdown th { @apply border-b border-slate-200 px-3 py-2 font-semibold text-slate-800 dark:border-white/10 dark:text-zinc-100; }
+.chat-markdown td { @apply border-b border-slate-100 px-3 py-2 align-top dark:border-white/[0.06]; }
+.chat-markdown tr:last-child td { @apply border-b-0; }
+.chat-markdown pre { @apply pr-12 text-[12.5px] leading-6 dark:border dark:border-white/10 dark:bg-black/40; }
+.chat-markdown pre code { @apply text-[12.5px] leading-6; }
+
+/* Printing a conversation or document: plain white page, no chrome */
+@media print {
+  body { background: #fff !important; color: #000; }
+  .surface-card { box-shadow: none !important; backdrop-filter: none !important; break-inside: avoid; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Small screens and touch                                             */
+/* ------------------------------------------------------------------ */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Long filenames, emails and URLs wrap instead of pushing the page sideways. */
+body { overflow-wrap: break-word; }
+img, video, canvas, svg { max-width: 100%; }
+
+/* Touch screens have no hover: show controls that otherwise appear on hover. */
+@media (hover: none) {
+  .group-hover\:opacity-100 { opacity: 1 !important; }
+}
+
+/* iOS zooms into any focused field under 16px; keep fields at 16px on touch phones. */
+@media (pointer: coarse) and (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+}
+
+/* Respect users who prefer less motion: no entrance, ambient or hover movement. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* Looping decorations (aurora blobs, pings, shimmer) stay still instead of flashing once. */
+  .animate-ping, .animate-aurora, .animate-aurora-slow, .animate-gradient-x, .animate-float { animation: none !important; }
+}
+
+/* Windows high-contrast / forced colors: keep focus rings and card edges visible. */
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid CanvasText; }
+  .surface-card, .field, .secondary-button, .primary-button { border: 1px solid CanvasText; }
+}
+
+/* Installed app (PWA) on phones with a notch: keep content clear of the home indicator. */
+@supports (padding: env(safe-area-inset-bottom)) {
+  .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+}
