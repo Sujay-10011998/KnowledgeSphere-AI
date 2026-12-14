@@ -8,9 +8,10 @@ import {
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  api, getApiError, type Invitation, type MemberRow, type Organization, type RoleCatalog, type RoleChangeResult, type UserRole,
+  api, getApiError, getApiStatus, type Invitation, type MemberRow, type Organization, type RoleCatalog, type RoleChangeResult,
+  type UnassignedAccount, type UserRole,
 } from "@/lib/api";
-import { formatRelativeTime } from "@/lib/format";
+import { formatDateTime, formatRelativeTime } from "@/lib/format";
 import { useAuthStore } from "@/stores/auth";
 import { toast } from "@/components/ui/toaster";
 import { Pagination } from "@/components/ui/pagination";
@@ -85,6 +86,18 @@ function confirmRoleChange(member: { email: string; role: UserRole }, role: User
   if (self) return window.confirm(`Change your own role to ${ROLE_LABEL[role].toLowerCase()}? You'll lose administrator access straight away.`);
   if (role === "ADMIN") return window.confirm(`Make ${member.email} an administrator? They'll be able to change everyone's role, including yours.`);
   return true;
+}
+
+/** The exact date and time in the viewer's time zone, with "3 minutes ago" beneath. */
+function Timestamp({ value }: { value: string | null | undefined }) {
+  const exact = formatDateTime(value);
+  if (!value || !exact) return <span className="text-slate-500">Never</span>;
+  return (
+    <time dateTime={value} className="block leading-tight">
+      <span className="block whitespace-nowrap text-slate-700 dark:text-zinc-200">{exact}</span>
+      <span className="block text-xs text-slate-500">{formatRelativeTime(value)}</span>
+    </time>
+  );
 }
 
 async function copyText(text: string, label = "Link copied") {
@@ -505,8 +518,8 @@ export function MembersPanel() {
                         {member.is_locked && <span className="badge badge-warning">Locked</span>}
                       </div>
                     </td>
-                    <td className="hidden text-slate-500 md:table-cell md:px-5 md:py-3" title={member.last_login_at ? new Date(member.last_login_at).toLocaleString() : undefined}>
-                      {member.last_login_at ? formatRelativeTime(member.last_login_at) : "Never"}
+                    <td className="hidden md:table-cell md:px-5 md:py-3">
+                      <Timestamp value={member.last_login_at} />
                     </td>
                     <td className="ml-auto block md:ml-0 md:table-cell md:px-5 md:py-3">
                       <div className="flex justify-end gap-1">
@@ -540,6 +553,92 @@ export function MembersPanel() {
         </div>
       )}
       {members.data && <Pagination page={page} pageCount={pageCount} onChange={setPage} total={members.data.total} pageSize={MEMBERS_PAGE_SIZE} noun="member" />}
+      {isAdmin && <UnassignedAccountsPanel />}
     </div>
+  );
+}
+
+/**
+ * People who signed up on their own and belong to no organization. They aren't
+ * members (and aren't counted) until they accept an invitation: joining moves
+ * their personal documents into the organization, so it stays their choice.
+ */
+export function UnassignedAccountsPanel() {
+  const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
+  const accounts = useQuery({
+    queryKey: ["users", "unassigned", page],
+    queryFn: async () => (await api.get<{ items: UnassignedAccount[]; total: number }>("/users/unassigned", {
+      params: { limit: MEMBERS_PAGE_SIZE, offset: (page - 1) * MEMBERS_PAGE_SIZE },
+    })).data,
+    placeholderData: (previous) => previous,
+    refetchInterval: 30_000,
+    retry: (count, error) => getApiStatus(error) !== 403 && count < 2,
+  });
+  const invite = useMutation({
+    mutationFn: async (email: string) => (await api.post<Invitation>("/organizations/current/invitations", { email, role: "USER" })).data,
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: ["users", "unassigned"] });
+      void queryClient.invalidateQueries({ queryKey: ["invitations"] });
+      if (data.email_sent) {
+        toast.success(`Invitation emailed to ${data.email}`);
+      } else if (data.invite_url) {
+        void copyText(data.invite_url, `Invitation link for ${data.email} copied — send it to them`);
+      }
+    },
+    meta: { errorToast: "Couldn't send the invitation" },
+  });
+
+  // Turned off on the server (ADMINS_SEE_UNASSIGNED_ACCOUNTS=false), or nobody to show.
+  if (accounts.isError && getApiStatus(accounts.error) === 403) return null;
+  if (!Array.isArray(accounts.data?.items) || accounts.data.items.length === 0) return null;
+  const pageCount = Math.max(1, Math.ceil(accounts.data.total / MEMBERS_PAGE_SIZE));
+
+  return (
+    <section className="mt-8" aria-labelledby="unassigned-heading">
+      <h2 id="unassigned-heading" className="flex items-center gap-2 font-semibold">
+        <Users className="h-4 w-4 text-brand-500" />Accounts not in an organization
+        <span className="badge badge-neutral tabular-nums">{accounts.data.total}</span>
+      </h2>
+      <p className="muted mb-3 mt-1 text-sm">
+        These people signed up on their own, so they aren&apos;t members yet and can&apos;t see the organization&apos;s documents.
+        Invite them; they join as users when they accept.
+      </p>
+      <div className={cn("surface-card overflow-x-auto transition-opacity", accounts.isFetching && "opacity-70")}>
+        <table className="data-table w-full text-left text-sm">
+          <thead><tr><th className="px-5 py-3">Account</th><th className="px-5 py-3">Signed up</th><th className="hidden px-5 py-3 md:table-cell">Last sign-in</th><th className="px-5 py-3 text-right">Action</th></tr></thead>
+          <tbody>
+            {accounts.data.items.map((account) => (
+              <tr key={account.id}>
+                <td className="px-5 py-3">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-zinc-300">{getInitials(account.full_name || account.email)}</span>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{account.full_name}{!account.is_active && <span className="badge badge-neutral ml-2">Deactivated</span>}</p>
+                      <p className="truncate text-xs text-slate-500">{account.email}</p>
+                    </div>
+                  </div>
+                </td>
+                <td className="px-5 py-3"><Timestamp value={account.created_at} /></td>
+                <td className="hidden px-5 py-3 md:table-cell"><Timestamp value={account.last_login_at} /></td>
+                <td className="px-5 py-3 text-right">
+                  <button
+                    onClick={() => invite.mutate(account.email)}
+                    disabled={invite.isPending}
+                    className="secondary-button h-9 text-sm"
+                    aria-label={`${account.invited ? "Invite again" : "Invite"} ${account.email}`}
+                  >
+                    {invite.isPending && invite.variables === account.email ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailPlus className="h-4 w-4" />}
+                    {account.invited ? "Invite again" : "Invite"}
+                  </button>
+                  {account.invited && <p className="mt-1 text-xs text-slate-500">Invitation pending</p>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Pagination page={page} pageCount={pageCount} onChange={setPage} total={accounts.data.total} pageSize={MEMBERS_PAGE_SIZE} noun="account" />
+    </section>
   );
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { filenameFromDisposition } from "@/lib/api";
 import { fileExtension, isAcceptedFile } from "@/lib/file-types";
-import { formatCompact, formatCost, formatRelativeTime, pageWindow } from "@/lib/format";
+import { formatCompact, formatCost, formatDateTime, formatRelativeTime, pageWindow } from "@/lib/format";
 import { safeNextPath } from "@/lib/navigation";
 import { passwordProblem } from "@/lib/password";
 import { groupSearchResults, sortGroups, type SearchResult } from "@/lib/search";
@@ -103,5 +103,19 @@ describe("search grouping", () => {
     expect(sortGroups(groups, "matches").map((group) => group.documentId)).toEqual([1, 2, 3]);
     expect(sortGroups(groups, "name").map((group) => group.filename)).toEqual(["alpha.pdf", "beta.pdf", "Gamma.pdf"]);
     expect(sortGroups(groups, "relevance").map((group) => group.documentId)).toEqual([2, 1, 3]);
+  });
+});
+
+describe("formatDateTime", () => {
+  it("shows the exact date and time in the viewer's time zone", () => {
+    const value = "2026-12-07T22:17:22Z";
+    const expected = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(value));
+    expect(formatDateTime(value, "en-GB")).toBe(expected);
+    expect(formatDateTime(value, "en-GB")).toMatch(/2026/);
+  });
+
+  it("is empty for a missing or invalid value", () => {
+    expect(formatDateTime(null)).toBe("");
+    expect(formatDateTime("not a date")).toBe("");
   });
 });

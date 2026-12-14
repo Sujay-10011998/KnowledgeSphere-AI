@@ -6,7 +6,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from app.api.deps import current_user
 from app.core.database import get_db
+from app.core.config import settings
 from app.models.audit_log import AuditLog
+from app.models.invitation import Invitation
 from app.models.user import User
 from app.services import role_service
 
@@ -89,6 +91,70 @@ def list_users(
                 "created_at": item.created_at,
                 "last_login_at": item.last_login_at,
                 "is_locked": bool(item.locked_until and _aware(item.locked_until) > datetime.now(timezone.utc)),
+            }
+            for item in rows
+        ],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+def unassigned_accounts_visible(user) -> bool:
+    """Whether this administrator may see accounts that belong to no organization."""
+    return settings.admins_see_unassigned_accounts and user.role == "ADMIN" and user.organization_id is not None
+
+
+def unassigned_account_count(db: Session) -> int:
+    return db.scalar(select(func.count(User.id)).where(
+        User.organization_id.is_(None), User.is_deleted.is_(False),
+    )) or 0
+
+
+@router.get("/unassigned")
+def list_unassigned_users(
+    search: str | None = Query(default=None, max_length=200),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+    user=Depends(current_user),
+):
+    """Accounts that signed up on their own and belong to no organization.
+
+    They don't appear among the members until they accept an invitation
+    (joining moves their personal documents into the organization, so it is
+    their choice). Administrators only; off when ADMINS_SEE_UNASSIGNED_ACCOUNTS=false.
+    """
+    if not unassigned_accounts_visible(user):
+        raise HTTPException(status_code=403, detail="Organization administrator permission required")
+    query = select(User).where(User.organization_id.is_(None), User.is_deleted.is_(False))
+    if search:
+        term = f"%{search.strip()}%"
+        query = query.where((User.email.ilike(term)) | (User.full_name.ilike(term)))
+    rows = db.scalars(query.order_by(User.created_at.desc()).offset(offset).limit(limit)).all()
+    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    now = datetime.now(timezone.utc)
+    pending = {
+        email.lower()
+        for email, expires_at in db.execute(
+            select(Invitation.email, Invitation.expires_at).where(
+                Invitation.organization_id == user.organization_id,
+                Invitation.accepted_at.is_(None),
+                Invitation.revoked_at.is_(None),
+            )
+        ).all()
+        if _aware(expires_at) > now
+    }
+    return {
+        "items": [
+            {
+                "id": item.id,
+                "email": item.email,
+                "full_name": item.full_name,
+                "is_active": item.is_active,
+                "created_at": item.created_at,
+                "last_login_at": item.last_login_at,
+                "invited": item.email.lower() in pending,
             }
             for item in rows
         ],

@@ -22,6 +22,14 @@ export function formatRelativeTime(value: string | number | Date, now: number = 
   return "just now";
 }
 
+/** "14 Dec 2026, 7:18 am" in the viewer's time zone; "" for a missing or invalid value. */
+export function formatDateTime(value: string | number | Date | null | undefined, locale?: string): string {
+  if (value == null || value === "") return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }).format(date);
+}
+
 /** US dollars with enough precision for fractions of a cent. */
 export function formatCost(usd: number): string {
   if (!usd) return "$0.00";

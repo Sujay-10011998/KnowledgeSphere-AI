@@ -11,6 +11,7 @@ from app.models.user import User
 from app.models.audit_log import AuditLog
 from app.models.chat import ChatMessage, ChatSession
 from app.models.llm_usage import LLMUsage
+from app.api.v1.endpoints.users import unassigned_account_count, unassigned_accounts_visible
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
@@ -19,15 +20,30 @@ router = APIRouter(prefix="/admin", tags=["Admin"])
 def analytics(db: Session = Depends(get_db), user=Depends(current_user)):
     if user.role != "ADMIN":
         raise HTTPException(status_code=403, detail="Administrator role required")
+    if user.organization_id is None:
+        # A personal account: just the admin and their own documents. (Comparing
+        # with organization_id == None would count every personal account.)
+        document_count = db.scalar(select(func.count(Document.id)).where(
+            Document.owner_id == user.id,
+            Document.organization_id.is_(None),
+            Document.is_deleted.is_(False),
+        )) or 0
+        return {"organization_id": None, "users": 1, "documents": document_count, "unassigned_users": None}
     user_count = db.scalar(select(func.count(User.id)).where(
         User.organization_id == user.organization_id,
         User.is_deleted.is_(False),
-    ))
+    )) or 0
     document_count = db.scalar(select(func.count(Document.id)).where(
         Document.organization_id == user.organization_id,
         Document.is_deleted.is_(False),
-    ))
-    return {"organization_id": user.organization_id, "users": user_count, "documents": document_count}
+    )) or 0
+    return {
+        "organization_id": user.organization_id,
+        "users": user_count,
+        "documents": document_count,
+        # Accounts with no organization; they become users here once they accept an invitation.
+        "unassigned_users": unassigned_account_count(db) if unassigned_accounts_visible(user) else None,
+    }
 
 
 def _require_admin(user) -> None:
@@ -181,9 +197,23 @@ def audit_logs(
 ):
     if user.role != "ADMIN":
         raise HTTPException(status_code=403, detail="Administrator role required")
-    logs = db.scalars(select(AuditLog).where(
-        (AuditLog.user_id == None) | (AuditLog.user_id.in_(select(User.id).where(User.organization_id == user.organization_id)))
-    ).order_by(AuditLog.id.desc()).limit(limit)).all()
+    if user.organization_id is None:
+        logs = list(db.scalars(select(AuditLog).where(AuditLog.user_id == user.id).order_by(AuditLog.id.desc()).limit(limit)))
+    else:
+        member_ids = select(User.id).where(User.organization_id == user.organization_id)
+        logs = list(db.scalars(select(AuditLog).where(AuditLog.user_id.in_(member_ids)).order_by(AuditLog.id.desc()).limit(limit)))
+        # Entries with no acting user (a deleted account, a role set by a script)
+        # belong to this organization only when their details say so.
+        members = set(db.scalars(member_ids))
+        anonymous = db.scalars(select(AuditLog).where(AuditLog.user_id.is_(None)).order_by(AuditLog.id.desc()).limit(limit * 5))
+        logs.extend(
+            item for item in anonymous
+            if isinstance(item.details, dict) and (
+                item.details.get("organization_id") == user.organization_id
+                or item.details.get("target_user_id") in members
+            )
+        )
+        logs = sorted(logs, key=lambda item: item.id, reverse=True)[:limit]
     return [
         {
             "id": item.id,

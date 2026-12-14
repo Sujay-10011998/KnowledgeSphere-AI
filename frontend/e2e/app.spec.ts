@@ -348,3 +348,22 @@ test("documents can be attached to a question: 1 to 3, picker opens above the bo
   await chips.getByRole("button", { name: "Remove 8131880.png" }).click();
   await expect(chips.getByRole("listitem")).toHaveCount(2);
 });
+
+test("admins see accounts outside the organization and invite them", async ({ page }) => {
+  const now = new Date().toISOString();
+  let invited = "";
+  await signIn(page, {
+    "GET /users/": { items: [{ id: 1, email: "ada@example.com", full_name: "Ada Lovelace", role: "ADMIN", is_active: true, created_at: now, last_login_at: now, is_locked: false }], total: 1 },
+    "GET /users/roles": { can_change_roles: true, my_role: "ADMIN", items: [] },
+    "GET /users/unassigned": { items: [{ id: 2, email: "solo@example.com", full_name: "Solo Signup", is_active: true, created_at: now, last_login_at: null, invited: false }], total: 1 },
+    "POST /organizations/current/invitations": async (route) => {
+      invited = JSON.parse(route.request().postData() ?? "{}").email;
+      await json({ id: 5, email: invited, role: "USER", status: "pending", invited_by: "Ada", expires_at: now, accepted_at: null, created_at: now, email_sent: true })(route);
+    },
+  });
+  await page.goto("/users");
+  const section = page.getByRole("region", { name: /Accounts not in an organization/ });
+  await expect(section).toContainText("solo@example.com");
+  await section.getByRole("button", { name: "Invite solo@example.com" }).click();
+  await expect.poll(() => invited).toBe("solo@example.com");
+});

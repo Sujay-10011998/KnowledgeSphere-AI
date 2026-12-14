@@ -448,3 +448,56 @@ def test_notification_preferences_are_saved_and_respected(client, monkeypatch):
     notification_id = listing["items"][0]["id"]
     assert client.post(f"/api/v1/notifications/{notification_id}/read", headers=headers).json()["unread_count"] == 0
     assert client.get("/api/v1/notifications/?unread_only=true", headers=headers).json()["items"] == []
+
+
+def test_admin_sees_accounts_outside_the_organization_and_invites_them(client, monkeypatch):
+    admin = _org_admin(client, "unassigned-admin@example.com", "Unassigned Org")
+    _headers(client, "solo-signup@example.com")  # signs up on their own: no organization
+
+    listed = client.get("/api/v1/users/", headers=admin).json()
+    assert [item["email"] for item in listed["items"]] == ["unassigned-admin@example.com"]
+    analytics = client.get("/api/v1/admin/analytics", headers=admin).json()
+    assert analytics["users"] == 1
+    assert analytics["unassigned_users"] >= 1
+
+    unassigned = client.get("/api/v1/users/unassigned", headers=admin)
+    assert unassigned.status_code == 200
+    row = next(item for item in unassigned.json()["items"] if item["email"] == "solo-signup@example.com")
+    assert row["invited"] is False
+    assert all(item["email"] != "unassigned-admin@example.com" for item in unassigned.json()["items"])
+
+    assert client.post("/api/v1/organizations/current/invitations", json={"email": "solo-signup@example.com"}, headers=admin).status_code == 201
+    row = next(item for item in client.get("/api/v1/users/unassigned", headers=admin).json()["items"] if item["email"] == "solo-signup@example.com")
+    assert row["invited"] is True
+
+    # Accepting moves them into the members list and the count.
+    token = _token_from_last_email("invite")
+    solo = {"Authorization": f"Bearer {_login(client, 'solo-signup@example.com').json()['access_token']}"}
+    assert client.post(f"/api/v1/organizations/invitations/{token}/accept", headers=solo).status_code == 200
+    assert client.get("/api/v1/admin/analytics", headers=admin).json()["users"] == 2
+    emails = {item["email"] for item in client.get("/api/v1/users/unassigned", headers=admin).json()["items"]}
+    assert "solo-signup@example.com" not in emails
+
+    # Other members don't see them, and the server setting turns the list off.
+    assert client.get("/api/v1/users/unassigned", headers=solo).status_code == 403
+    monkeypatch.setattr(config.settings, "admins_see_unassigned_accounts", False)
+    assert client.get("/api/v1/users/unassigned", headers=admin).status_code == 403
+    assert client.get("/api/v1/admin/analytics", headers=admin).json()["unassigned_users"] is None
+
+
+def test_admin_without_an_organization_sees_only_their_own_numbers(client):
+    _headers(client, "personal-other@example.com")
+    headers = _headers(client, "personal-admin@example.com")
+    db = AccountSession()
+    try:
+        user = db.query(User).filter_by(email="personal-admin@example.com").one()
+        user.role = "ADMIN"
+        db.commit()
+    finally:
+        db.close()
+    analytics = client.get("/api/v1/admin/analytics", headers=headers).json()
+    assert analytics["organization_id"] is None
+    assert analytics["users"] == 1  # not every account without an organization
+    audit = client.get("/api/v1/admin/audit", headers=headers).json()
+    own_id = client.get("/api/v1/users/me", headers=headers).json()["id"]
+    assert audit and all(item["user_id"] == own_id for item in audit)
