@@ -56,7 +56,11 @@ const quickActions = [
 ];
 
 function greeting() {
-  const hour = new Date().getHours();
+  const hour = Number(new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    hourCycle: "h23",
+  }).format(new Date()));
   return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 }
 
@@ -102,7 +106,7 @@ export default function DashboardPage() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
               </span>
-              Knowledge workspace online
+              KnowledgeSphere Enterprise AI 
             </p>
             <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
               {greeting()}{firstName ? <>, <span className="gradient-text">{firstName}</span></> : null}
