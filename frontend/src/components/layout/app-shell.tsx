@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity, ArrowLeftRight, BarChart3, BookOpen, ChevronLeft, ChevronRight, Command,
-  Download, Files, Flag, Gauge, KeyRound, LayoutDashboard, ListChecks, LogOut, Menu, Moon, PenLine, Plug, Search, Settings,
+  Download, Files, Flag, Gauge, LayoutDashboard, ListChecks, LogOut, Menu, Moon, PenLine, Plug, Search, Settings,
   GitCompare, ShieldCheck, Sparkles, Sun, Table2, Upload, UserCircle2, Users, X, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -45,7 +45,7 @@ const management: NavItem[] = [
   { label: "Answer Quality", href: "/admin/quality", icon: Gauge, description: "Accuracy over time, worst-rated answers", adminOnly: true },
   { label: "Review Queue", href: "/admin/reviews", icon: Flag, description: "Answers flagged as wrong", adminOnly: true },
   { label: "Jobs", href: "/admin/jobs", icon: ListChecks, description: "Processing queue, failures, re-indexing", adminOnly: true },
-  { label: "API & Webhooks", href: "/settings/developer", icon: KeyRound, description: "API keys and webhooks" },
+  // { label: "API & Webhooks", href: "/settings/developer", icon: KeyRound, description: "API keys and webhooks" },
   { label: "Settings", href: "/settings", icon: Settings, description: "Preferences" },
 ];
 
