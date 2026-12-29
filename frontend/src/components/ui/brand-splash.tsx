@@ -1,4 +1,5 @@
-import { Sparkles } from "lucide-react";
+import Image from "next/image";
+import appLogo from "@/app/icon.png";
 
 const NAME = "KnowledgeSphere";
 
@@ -25,8 +26,8 @@ export function BrandMark({ as: Heading = "h1" }: { as?: "h1" | "p" }) {
       <div aria-hidden="true" className="relative h-16 w-16 animate-scale-in">
         <span className="absolute inset-0 animate-pulse-ring rounded-2xl bg-brand-500/30" />
         <span className="absolute inset-0 animate-pulse-ring rounded-2xl bg-cyan-400/20 [animation-delay:1.2s]" />
-        <div className="relative flex h-16 w-16 animate-float items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-violet-500 to-cyan-400 shadow-glow-lg">
-          <Sparkles className="h-8 w-8 text-white" />
+        <div className="relative h-16 w-16 animate-float">
+          <Image src={appLogo} alt="" fill className="rounded-2xl object-contain" />
         </div>
       </div>
 

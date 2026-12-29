@@ -1,7 +1,7 @@
 /** Project facts shown in page footers. */
 
 /** Paste the repository URL here (and in backend/static/index.html). Empty: the icon shows, unlinked. */
-export const GITHUB_REPO_URL = "";
+export const GITHUB_REPO_URL = "https://github.com/Sujay-10011998/KnowledgeSphere-AI";
 
 export const FIRST_YEAR = 2026;
 

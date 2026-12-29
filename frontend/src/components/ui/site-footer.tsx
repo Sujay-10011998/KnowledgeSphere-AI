@@ -13,7 +13,7 @@ function GitHubMark({ className }: { className?: string }) {
 export function SiteFooter({ className }: { className?: string }) {
   const iconClass = "flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition dark:border-white/10 dark:text-zinc-400";
   return (
-    <footer className={cn("flex w-full flex-wrap items-center justify-between gap-3 text-xs text-slate-600 dark:text-zinc-400", className)}>
+    <footer className={cn("flex w-full flex-wrap items-center justify-center gap-3 text-xs text-slate-600 dark:text-zinc-400", className)}>
       {/* The year comes from the visitor's clock; a page built in an earlier year may differ. */}
       <span suppressHydrationWarning>
         © {copyrightYears()} KnowledgeSphere AI · Secure document intelligence for your organization

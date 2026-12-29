@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity, ArrowLeftRight, BarChart3, BookOpen, ChevronLeft, ChevronRight, Command,
   Download, Files, Flag, Gauge, LayoutDashboard, ListChecks, LogOut, Menu, Moon, PenLine, Plug, Search, Settings,
   GitCompare, ShieldCheck, Sparkles, Sun, Table2, Upload, UserCircle2, Users, X, type LucideIcon,
 } from "lucide-react";
+import appLogo from "@/app/icon.png";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/auth";
@@ -20,6 +22,7 @@ import { CommandPalette, ShortcutsDialog } from "@/components/layout/command-pal
 import { useInstallPrompt } from "@/components/layout/pwa";
 import { Dialog } from "@/components/ui/dialog";
 import { createSequenceTracker, isTypingTarget } from "@/lib/collaboration";
+import TermsAndConditions from "@/components/layout/terms_and_conditions";
 
 export type NavItem = { label: string; href: string; icon: LucideIcon; description?: string; adminOnly?: boolean };
 
@@ -327,9 +330,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <div className={cn("flex h-16 items-center px-4", collapsed && "lg:justify-center lg:px-0")}>
           <Link href="/dashboard" className="flex min-w-0 items-center gap-3">
-            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 via-violet-500 to-cyan-400 shadow-glow">
-              <Sparkles className="h-[18px] w-[18px] text-white" />
-            </div>
+            <Image src={appLogo} alt="" className="h-9 w-9 shrink-0 rounded-xl object-contain" />
             <div className={cn("min-w-0", collapsed && "lg:hidden")}>
               <div className="truncate text-sm font-semibold tracking-tight">KnowledgeSphere</div>
               <div className="text-[11px] font-medium text-brand-600 dark:text-brand-300">Enterprise AI</div>
@@ -455,6 +456,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Search className="h-4 w-4" aria-hidden="true" />
             </button>
             <NotificationBell />
+            <TermsAndConditions />
             <button
               onClick={toggleTheme}
               className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white/70 transition hover:border-brand-200 dark:border-white/10 dark:bg-white/[0.03]"

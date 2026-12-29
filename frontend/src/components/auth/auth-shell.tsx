@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Lock, MessagesSquare, Search, ShieldCheck, Sparkles } from "lucide-react";
+import Image from "next/image";
+import { Lock, MessagesSquare, Search, ShieldCheck } from "lucide-react";
 import { KnowledgeVisual } from "@/components/auth/knowledge-visual";
+import appLogo from "@/app/icon.png";
 
 const rotatingWords = ["answers", "insights", "decisions", "action"];
 
@@ -15,9 +17,7 @@ const features = [
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 via-violet-500 to-cyan-400 shadow-glow">
-        <Sparkles className="h-5 w-5 text-white" />
-      </div>
+      <Image src={appLogo} alt={compact ? "KnowledgeSphere AI" : ""} className="h-10 w-10 shrink-0 rounded-xl object-contain" />
       {!compact && <span className="text-[17px] font-semibold tracking-tight text-white">KnowledgeSphere AI</span>}
     </div>
   );
