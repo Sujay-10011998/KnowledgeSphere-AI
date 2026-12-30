@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import current_user
 from app.core.database import get_db
 from app.models.document import Document
+from app.models.organization import Organization
 from app.models.user import User
 from app.models.audit_log import AuditLog
 from app.models.chat import ChatMessage, ChatSession
@@ -20,29 +21,48 @@ router = APIRouter(prefix="/admin", tags=["Admin"])
 def analytics(db: Session = Depends(get_db), user=Depends(current_user)):
     if user.role != "ADMIN":
         raise HTTPException(status_code=403, detail="Administrator role required")
+    document_scope = [Document.is_deleted.is_(False)]
+    user_scope = [User.is_deleted.is_(False)]
     if user.organization_id is None:
         # A personal account: just the admin and their own documents. (Comparing
         # with organization_id == None would count every personal account.)
-        document_count = db.scalar(select(func.count(Document.id)).where(
-            Document.owner_id == user.id,
-            Document.organization_id.is_(None),
-            Document.is_deleted.is_(False),
-        )) or 0
-        return {"organization_id": None, "users": 1, "documents": document_count, "unassigned_users": None}
-    user_count = db.scalar(select(func.count(User.id)).where(
-        User.organization_id == user.organization_id,
-        User.is_deleted.is_(False),
-    )) or 0
-    document_count = db.scalar(select(func.count(Document.id)).where(
-        Document.organization_id == user.organization_id,
-        Document.is_deleted.is_(False),
-    )) or 0
+        document_scope.extend((Document.owner_id == user.id, Document.organization_id.is_(None)))
+        user_scope.append(User.id == user.id)
+        organization = None
+    else:
+        document_scope.append(Document.organization_id == user.organization_id)
+        user_scope.append(User.organization_id == user.organization_id)
+        organization = db.get(Organization, user.organization_id)
+
+    document_statuses = {
+        status: int(count)
+        for status, count in db.execute(
+            select(Document.status, func.count(Document.id))
+            .where(*document_scope)
+            .group_by(Document.status)
+        ).all()
+    }
+    user_statuses = dict(db.execute(
+        select(User.is_active, func.count(User.id))
+        .where(*user_scope)
+        .group_by(User.is_active)
+    ).all())
     return {
         "organization_id": user.organization_id,
-        "users": user_count,
-        "documents": document_count,
+        "organization_name": organization.name if organization else None,
+        "organization_active": organization.is_active if organization else None,
+        "users": sum(user_statuses.values()),
+        "active_users": int(user_statuses.get(True, 0)),
+        "inactive_users": int(user_statuses.get(False, 0)),
+        "documents": sum(document_statuses.values()),
+        "document_statuses": document_statuses,
+        "storage_bytes": int(db.scalar(
+            select(func.coalesce(func.sum(Document.size_bytes), 0)).where(*document_scope)
+        ) or 0),
         # Accounts with no organization; they become users here once they accept an invitation.
-        "unassigned_users": unassigned_account_count(db) if unassigned_accounts_visible(user) else None,
+        "unassigned_users": (
+            unassigned_account_count(db) if unassigned_accounts_visible(user) else None
+        ) if user.organization_id is not None else None,
     }
 
 

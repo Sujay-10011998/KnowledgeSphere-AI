@@ -65,7 +65,7 @@ export default function AdminPage() {
 
   return (
     <div className="page-shell">
-      <PageHeader icon={ShieldCheck} eyebrow="Administration" title="Admin panel" description="Organization, members, invitations, model usage and answer quality." />
+      <PageHeader icon={ShieldCheck} eyebrow="Administration" title="Admin panel" description="Organization, members, invitations, model usage and feedback." />
       <div className="mb-6 flex gap-1 overflow-x-auto rounded-2xl border border-slate-200/70 bg-white/60 p-1 backdrop-blur dark:border-white/[0.07] dark:bg-white/[0.02]" role="tablist">
         {tabs.map((item) => (
           <button

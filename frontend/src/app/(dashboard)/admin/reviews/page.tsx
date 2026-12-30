@@ -227,7 +227,7 @@ export default function ReviewQueuePage() {
     <div className="page-shell">
       <PageHeader
         icon={Flag}
-        eyebrow="Answer quality"
+        eyebrow="Review Queue"
         title={adminView ? "Review Queue" : "Your flagged answers"}
         description={adminView ? "Answers your colleagues reported as wrong. Correct them, pin the right answer, and let the reporter know." : "Answers you reported as wrong, and what administrators decided."}
       />

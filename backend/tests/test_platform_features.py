@@ -1,5 +1,5 @@
-"""LLM fallback, tracing, API keys, webhooks, the job dashboard and answer quality checks."""
-from datetime import datetime, timedelta, timezone
+"""LLM fallback, tracing, API keys, webhooks and the job dashboard."""
+from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
@@ -15,10 +15,9 @@ import app.models  # noqa: F401  (registers all tables)
 from app.core.database import Base, get_db
 from app.main import app as fastapi_app
 from app.models.chat import ChatMessage, ChatSession
-from app.models.collaboration import AnswerFlag
 from app.models.document import Document
 from app.models.document_chunk import DocumentChunk
-from app.models.platform import ApiKey, EvalRun, Webhook, WebhookDelivery
+from app.models.platform import ApiKey, Webhook, WebhookDelivery
 from app.models.processing_job import ProcessingJob
 from app.models.user import User
 from app.services import role_service
@@ -425,98 +424,30 @@ def test_job_dashboard_lists_failures_and_retries(client, monkeypatch, tmp_path)
     assert all_failed["queued"] == 0 and [item["document_id"] for item in all_failed["skipped"]] == [gone_id]
 
 
-# ----------------------------------------------------------- answer quality
-def test_quality_cases_runs_and_feedback_overview(client, monkeypatch):
-    from app.api.v1.endpoints import quality
-
-    admin, admin_id, organization_id = _admin(client, "quality.admin@knowledgesphere.com", "Quality Org")
-    assert client.get("/api/v1/admin/quality/cases", headers=_headers(client, "quality.user@knowledgesphere.com")).status_code == 403
-    assert client.post("/api/v1/admin/quality/runs", json={}, headers=admin).status_code == 409  # no questions yet
-
+# ------------------------------------------------------ answer quality removal
+def test_quality_api_is_removed_and_feedback_report_remains(client):
+    admin, admin_id, organization_id = _admin(client, "quality.removed@example.com", "Removed Quality Org")
     db = FeatureSession()
     try:
-        for filename, text in (("docker.txt", "docker stop halts a running container"), ("leave.txt", "annual leave is 24 days")):
-            document = Document(owner_id=admin_id, organization_id=organization_id, filename=filename, storage_path=filename,
-                                extracted_text=text, status="completed")
-            db.add(document)
-            db.flush()
-            db.add(DocumentChunk(document_id=document.id, chunk_index=0, chunk_text=text, stable_chunk_id=f"quality-{filename}"))
-        session = ChatSession(user_id=admin_id, organization_id=organization_id, title="Leave")
+        session = ChatSession(user_id=admin_id, organization_id=organization_id, title="Feedback")
         db.add(session)
         db.flush()
-        now = datetime.now(timezone.utc)
-        db.add(ChatMessage(session_id=session.id, role="user", content="How many leave days?"))
+        db.add(ChatMessage(session_id=session.id, role="user", content="How does this work?"))
         db.flush()
-        bad = ChatMessage(session_id=session.id, role="assistant", content="Ten days.", feedback="down", feedback_comment="Wrong",
-                          feedback_at=now, citation_metadata={"sources": [{"document_id": 2, "filename": "leave.txt", "page_number": None, "cited": True}]})
-        good = ChatMessage(session_id=session.id, role="assistant", content="24 days.", feedback="up", feedback_at=now - timedelta(days=1))
-        db.add_all([bad, good])
-        db.flush()
-        db.add(AnswerFlag(organization_id=organization_id, message_id=bad.id, user_id=admin_id, reason="wrong"))
+        db.add(ChatMessage(
+            session_id=session.id,
+            role="assistant",
+            content="It works this way.",
+            feedback="down",
+            feedback_comment="Not helpful",
+            feedback_at=datetime.now(timezone.utc),
+        ))
         db.commit()
-        session_id = session.id
     finally:
         db.close()
 
-    case = client.post("/api/v1/admin/quality/cases", json={
-        "question": "how do I stop a container?", "expected_documents": ["docker.txt", "docker.txt"],
-    }, headers=admin)
-    assert case.status_code == 201 and case.json()["expected_documents"] == ["docker.txt"]
-    client.post("/api/v1/admin/quality/cases", json={"question": "boiling point of mercury?", "should_decline": True}, headers=admin)
-    temp = client.post("/api/v1/admin/quality/cases", json={"question": "to delete"}, headers=admin).json()
-    assert client.put(f"/api/v1/admin/quality/cases/{temp['id']}", json={"question": "how many leave days?", "expected_documents": ["leave.txt"]},
-                      headers=admin).json()["expected_documents"] == ["leave.txt"]
-    assert len(client.get("/api/v1/admin/quality/cases", headers=admin).json()) == 3
-    assert "docker.txt" in client.get("/api/v1/admin/quality/document-names", headers=admin).json()
-
-    class Embeddings:
-        model_name = "quality-model"
-
-        def embed(self, texts):
-            return [[1.0 if "docker" in t.lower() or "container" in t.lower() else 0.0,
-                     1.0 if "leave" in t.lower() else 0.0, 0.1] for t in texts]
-
-    monkeypatch.setattr(quality, "_factories", lambda with_answers: (Embeddings, None))
-    monkeypatch.setattr(quality, "_launch", quality.run_evaluation)  # run inline
-    started = client.post("/api/v1/admin/quality/runs", json={"with_answers": False}, headers=admin)
-    assert started.status_code == 202
-    run = client.get(f"/api/v1/admin/quality/runs/{started.json()['id']}", headers=admin).json()
-    assert run["status"] == "completed", run
-    assert run["metrics"]["hit_rate"] == 1.0 and run["metrics"]["decline_accuracy"] == 1.0 and run["metrics"]["cases"] == 3
-    assert len(run["cases"]) == 3
-    runs = client.get("/api/v1/admin/quality/runs", headers=admin).json()
-    assert [item["id"] for item in runs] == [run["id"]] and "cases" not in runs[0]
-
-    overview = client.get("/api/v1/admin/quality/overview", headers=admin).json()
-    assert overview["feedback"]["up"] == 1 and overview["feedback"]["down"] == 1 and overview["feedback"]["satisfaction"] == 0.5
-    assert len(overview["feedback"]["by_day"]) == 2
-    assert overview["open_flags"] == 1 and overview["cases"] == 3
-    assert overview["latest_run"]["metrics"]["mrr"] == 1.0
-    worst = overview["worst_answers"][0]
-    assert worst["question"] == "How many leave days?" and worst["comment"] == "Wrong" and worst["session_id"] == session_id
-    assert worst["sources"][0]["filename"] == "leave.txt"
-
-    # The existing feedback report still works on the shared helpers.
-    assert client.get("/api/v1/admin/feedback", headers=admin).json()["recent_negative"][0]["question"] == "How many leave days?"
-    assert client.delete(f"/api/v1/admin/quality/cases/{temp['id']}", headers=admin).status_code == 204
-
-
-def test_failed_evaluation_run_is_recorded(client, monkeypatch):
-    from app.api.v1.endpoints import quality
-
-    admin, _, _ = _admin(client, "quality.fail@knowledgesphere.com", "Quality Fail Org")
-    client.post("/api/v1/admin/quality/cases", json={"question": "anything at all?"}, headers=admin)
-
-    def broken(with_answers):
-        raise RuntimeError("embedding model missing")
-
-    monkeypatch.setattr(quality, "_factories", broken)
-    monkeypatch.setattr(quality, "_launch", quality.run_evaluation)
-    run_id = client.post("/api/v1/admin/quality/runs", json={}, headers=admin).json()["id"]
-    run = client.get(f"/api/v1/admin/quality/runs/{run_id}", headers=admin).json()
-    assert run["status"] == "failed" and "embedding model missing" in run["error"]
-    db = FeatureSession()
-    try:
-        assert db.get(EvalRun, run_id).finished_at is not None
-    finally:
-        db.close()
+    assert client.get("/api/v1/admin/quality/overview", headers=admin).status_code == 404
+    assert client.get("/api/v1/admin/quality/cases", headers=admin).status_code == 404
+    feedback = client.get("/api/v1/admin/feedback", headers=admin)
+    assert feedback.status_code == 200
+    assert feedback.json()["recent_negative"][0]["question"] == "How does this work?"

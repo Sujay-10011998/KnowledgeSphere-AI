@@ -5,8 +5,8 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity, ArrowLeftRight, BarChart3, BookOpen, ChevronLeft, ChevronRight, Command,
-  Download, Files, Flag, Gauge, LayoutDashboard, ListChecks, LogOut, Menu, Moon, PenLine, Plug, Search, Settings,
-  GitCompare, ShieldCheck, Sparkles, Sun, Table2, Upload, UserCircle2, Users, X, type LucideIcon,
+  Download, Files, Flag, LayoutDashboard, ListChecks, LogOut, Menu, Moon, PenLine, Plug, Search, Settings,
+  GitCompare, ShieldCheck, Sparkles, Sun, Table2, UserCircle2, Users, X, type LucideIcon,
 } from "lucide-react";
 import appLogo from "@/app/icon.png";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -30,8 +30,7 @@ const navigation: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, description: "Overview and recent activity" },
   { label: "AI Chat", href: "/chat", icon: Sparkles, description: "Ask grounded questions" },
   { label: "AI Search", href: "/search", icon: Search, description: "Search across documents" },
-  { label: "Documents", href: "/documents", icon: Files, description: "Browse and manage files" },
-  { label: "Upload", href: "/upload", icon: Upload, description: "Add new documents" },
+  { label: "Documents", href: "/documents", icon: Files, description: "Browse, manage and upload files" },
   { label: "Convert", href: "/convert", icon: ArrowLeftRight, description: "Convert files between formats" },
   { label: "Compare", href: "/compare", icon: GitCompare, description: "Compare two documents side by side" },
   { label: "Extract", href: "/extract", icon: Table2, description: "Pull fields from documents into a table" },
@@ -44,8 +43,7 @@ const navigation: NavItem[] = [
 const management: NavItem[] = [
   { label: "Users", href: "/users", icon: Users, description: "Roles and members" },
   { label: "Activity Logs", href: "/activity", icon: Activity, description: "Audit trail" },
-  { label: "Analytics", href: "/analytics", icon: BarChart3, description: "Usage overview" },
-  { label: "Answer Quality", href: "/admin/quality", icon: Gauge, description: "Accuracy over time, worst-rated answers", adminOnly: true },
+  { label: "Analytics", href: "/analytics", icon: BarChart3, description: "Organization usage overview", adminOnly: true },
   { label: "Review Queue", href: "/admin/reviews", icon: Flag, description: "Answers flagged as wrong", adminOnly: true },
   { label: "Jobs", href: "/admin/jobs", icon: ListChecks, description: "Processing queue, failures, re-indexing", adminOnly: true },
   // { label: "API & Webhooks", href: "/settings/developer", icon: KeyRound, description: "API keys and webhooks" },
