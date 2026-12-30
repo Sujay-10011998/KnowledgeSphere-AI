@@ -9,6 +9,7 @@ from contextvars import ContextVar
 from datetime import datetime, timezone
 import json
 import logging
+import os
 import sys
 
 request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
@@ -65,3 +66,42 @@ def configure_logging(level: str = "INFO", fmt: str = "text") -> None:
     # HTTP client loggers print full URLs (OAuth codes, tokens in query strings) at INFO.
     for noisy in ("httpx", "httpx2", "httpcore", "anthropic", "chromadb", "sentence_transformers", "urllib3"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
+    # Alembic's per-start dialect notes; the "Running upgrade" lines stay.
+    logging.getLogger("alembic.runtime.migration").addFilter(_DropMessages("Context impl", "Will assume"))
+    quiet_model_libraries()
+
+
+class _DropMessages(logging.Filter):
+    def __init__(self, *prefixes: str) -> None:
+        super().__init__()
+        self.prefixes = prefixes
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return not str(record.msg).startswith(self.prefixes)
+
+
+def quiet_model_libraries() -> None:
+    """Keep the terminal to the app's own log lines while models load.
+
+    Hugging Face prints download/"Loading weights" progress bars and advisory
+    warnings (such as the unauthenticated-requests notice) on every start;
+    only their errors are kept. An HF_TOKEN in the environment still works.
+    """
+    os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
+    os.environ.setdefault("HF_HUB_VERBOSITY", "error")
+    os.environ.setdefault("TRANSFORMERS_VERBOSITY", "error")
+    os.environ.setdefault("TRANSFORMERS_NO_ADVISORY_WARNINGS", "1")
+    os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+    for name in ("huggingface_hub", "transformers", "filelock"):
+        logging.getLogger(name).setLevel(logging.ERROR)
+    # If a library was imported before this ran, its import-time settings are already fixed.
+    if "huggingface_hub" in sys.modules:
+        from huggingface_hub.utils import disable_progress_bars, logging as hub_logging
+
+        disable_progress_bars()
+        hub_logging.set_verbosity_error()
+    if "transformers" in sys.modules:
+        from transformers.utils import logging as transformers_logging
+
+        transformers_logging.set_verbosity_error()
+        transformers_logging.disable_progress_bar()

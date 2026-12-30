@@ -91,6 +91,10 @@ class Settings(BaseSettings):
     # Account security
     password_reset_token_minutes: int = 30
     invitation_expire_days: int = 7
+    # Organization administrators also see accounts that belong to no
+    # organization (people who signed up on their own), so they can invite
+    # them. Turn off when several unrelated organizations share one server.
+    admins_see_unassigned_accounts: bool = True
     rate_limit_enabled: bool = True
     auth_rate_limit_per_minute: int = 10  # per client IP, per auth endpoint
     login_max_failed_attempts: int = 5  # then the account is locked

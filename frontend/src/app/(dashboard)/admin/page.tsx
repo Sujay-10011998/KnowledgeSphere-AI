@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { FeedbackReportPanel, UsageDashboard } from "@/components/admin/usage-dashboard";
 import { InvitationsPanel, MembersPanel, OrganizationOverview } from "@/components/organization/organization-panels";
 
-type Analytics = { users: number; documents: number; organization_id: number | null };
+type Analytics = { users: number; documents: number; organization_id: number | null; unassigned_users?: number | null };
 
 const tabs = [
   { id: "overview", label: "Overview", icon: ShieldCheck },
@@ -96,8 +96,14 @@ export default function AdminPage() {
                   <p className="muted">{hasOrganization ? "Your organization at a glance" : "Personal account — create an organization to invite people"}</p>
                 </div>
                 <div className="flex gap-6">
-                  <div><p className="text-2xl font-semibold tabular-nums">{analytics.data.users}</p><p className="muted flex items-center gap-1"><Users className="h-3.5 w-3.5" />Users</p></div>
+                  <div><p className="text-2xl font-semibold tabular-nums">{analytics.data.users}</p><p className="muted flex items-center gap-1"><Users className="h-3.5 w-3.5" />{hasOrganization ? "Members" : "Users"}</p></div>
                   <div><p className="text-2xl font-semibold tabular-nums">{analytics.data.documents}</p><p className="muted flex items-center gap-1"><FileText className="h-3.5 w-3.5" />Documents</p></div>
+                  {!!analytics.data.unassigned_users && (
+                    <button onClick={() => select("members")} className="text-left" title="People who signed up but aren't in your organization: invite them from Members">
+                      <p className="text-2xl font-semibold tabular-nums text-amber-600 dark:text-amber-400">{analytics.data.unassigned_users}</p>
+                      <p className="muted flex items-center gap-1"><Users className="h-3.5 w-3.5" />Not in organization</p>
+                    </button>
+                  )}
                 </div>
               </div>
             )}

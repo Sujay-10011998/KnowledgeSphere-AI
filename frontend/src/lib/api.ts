@@ -321,7 +321,19 @@ export type MemberRow = {
   is_locked: boolean;
 };
 
-export type RoleInfo = { role: UserRole; label: string; description: string; members: number };
+/** GET /users/unassigned: accounts that belong to no organization. */
+export type UnassignedAccount = {
+  id: number;
+  email: string;
+  full_name: string;
+  is_active: boolean;
+  created_at: string;
+  last_login_at: string | null;
+  /** A pending invitation from this organization exists. */
+  invited: boolean;
+};
+
+export type RoleInfo ={ role: UserRole; label: string; description: string; members: number };
 export type RoleCatalog = { can_change_roles: boolean; my_role: UserRole; items: RoleInfo[] };
 export type RoleChangeResult = {
   id: number;

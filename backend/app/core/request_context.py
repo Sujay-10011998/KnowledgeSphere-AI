@@ -38,16 +38,29 @@ class RequestContextMiddleware:
             await self.app(scope, receive, send_with_id)
         finally:
             path = scope.get("path", "")
+            method = scope.get("method", "-")
             if not path.startswith("/health"):
-                logger.info(
-                    "%s %s -> %s (%d ms)",
-                    scope.get("method", "-"), path, status_holder["status"],
-                    int((time.perf_counter() - started) * 1000),
-                    extra={
-                        "http_method": scope.get("method"),
-                        "http_path": path,
-                        "http_status": status_holder["status"],
-                        "duration_ms": int((time.perf_counter() - started) * 1000),
-                    },
+                duration_ms = int((time.perf_counter() - started) * 1000)
+                status = status_holder["status"]
+                logger.log(
+                    _request_log_level(method, status, duration_ms),
+                    "%s %s -> %s (%d ms)", method, path, status, duration_ms,
+                    extra={"http_method": method, "http_path": path, "http_status": status, "duration_ms": duration_ms},
                 )
             request_id_var.reset(token)
+
+
+SLOW_REQUEST_MS = 1000
+_READ_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def _request_log_level(method: str, status: int, duration_ms: int) -> int:
+    """Changes, failures and slow requests at INFO and above; routine reads
+    (page loads, polling, CORS preflights) only at DEBUG."""
+    if status >= 500:
+        return logging.ERROR
+    if status >= 400 and status not in (401, 404):
+        return logging.WARNING
+    if method not in _READ_METHODS or duration_ms >= SLOW_REQUEST_MS or status >= 400:
+        return logging.INFO
+    return logging.DEBUG

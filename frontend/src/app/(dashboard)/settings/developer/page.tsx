@@ -1,3 +1,4 @@
+/*
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -290,5 +291,15 @@ function UsageGuide() {
         <a href={`${API_URL}/openapi.json`} target="_blank" rel="noreferrer" className="secondary-button h-9"><ExternalLink className="h-4 w-4" />OpenAPI JSON</a>
       </div>
     </section>
+  );
+}
+*/
+
+export default function DeveloperSettingsPage() {
+  return (
+    <main className="page-shell">
+      <h1 className="text-2xl font-semibold">API &amp; Webhooks</h1>
+      <p className="muted mt-2 text-sm">This section is temporarily unavailable.</p>
+    </main>
   );
 }
