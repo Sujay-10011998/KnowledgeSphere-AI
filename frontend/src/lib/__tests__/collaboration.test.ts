@@ -34,15 +34,15 @@ describe("command palette", () => {
   const entries = [
     { id: "documents", label: "Documents", keywords: "files library" },
     { id: "upload", label: "Upload", keywords: "add files" },
-    { id: "answer", label: "Answer Quality", keywords: "ratings" },
+    { id: "analytics", label: "Analytics", keywords: "organization usage" },
     { id: "chat", label: "AI Chat", keywords: "ask question" },
   ];
 
   it("ranks prefixes before word starts, substrings and subsequences", () => {
-    expect(rankPalette(entries, "").map((item) => item.id)).toEqual(["documents", "upload", "answer", "chat"]);
+    expect(rankPalette(entries, "").map((item) => item.id)).toEqual(["documents", "upload", "analytics", "chat"]);
     expect(rankPalette(entries, "chat").map((item) => item.id)).toEqual(["chat"]);
     expect(rankPalette(entries, "files").map((item) => item.id)).toEqual(["documents", "upload"]);
-    expect(rankPalette(entries, "qual")[0].id).toBe("answer");
+    expect(rankPalette(entries, "org")[0].id).toBe("analytics");
     expect(rankPalette(entries, "dcs").map((item) => item.id)).toEqual(["documents"]);
     expect(rankPalette(entries, "zzz")).toEqual([]);
   });

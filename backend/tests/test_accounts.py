@@ -13,6 +13,7 @@ from app.core import config
 from app.core.database import Base, get_db
 from app.main import app as fastapi_app
 from app.models.document import Document
+from app.models.organization import Organization
 from app.models.user import User
 from app.services import email_service, role_service
 
@@ -483,6 +484,63 @@ def test_admin_sees_accounts_outside_the_organization_and_invites_them(client, m
     monkeypatch.setattr(config.settings, "admins_see_unassigned_accounts", False)
     assert client.get("/api/v1/users/unassigned", headers=admin).status_code == 403
     assert client.get("/api/v1/admin/analytics", headers=admin).json()["unassigned_users"] is None
+
+
+def test_analytics_includes_scoped_document_and_member_details(client):
+    headers = _org_admin(client, "analytics-detail-admin@example.com", "Analytics Detail Org")
+    db = AccountSession()
+    try:
+        admin = db.query(User).filter_by(email="analytics-detail-admin@example.com").one()
+        inactive_member = User(
+            email="analytics-detail-inactive@example.com",
+            full_name="Inactive Member",
+            hashed_password="unused",
+            organization_id=admin.organization_id,
+            role="USER",
+            is_active=False,
+        )
+        personal_user = User(
+            email="analytics-detail-personal@example.com",
+            full_name="Personal User",
+            hashed_password="unused",
+        )
+        db.add_all([inactive_member, personal_user])
+        db.flush()
+        db.add_all([
+            Document(
+                owner_id=admin.id, organization_id=admin.organization_id, filename="ready.txt",
+                storage_path="ready.txt", status="completed", size_bytes=1024,
+            ),
+            Document(
+                owner_id=admin.id, organization_id=admin.organization_id, filename="failed.txt",
+                storage_path="failed.txt", status="failed", size_bytes=512,
+            ),
+            Document(
+                owner_id=admin.id, organization_id=admin.organization_id, filename="deleted.txt",
+                storage_path="deleted.txt", status="completed", size_bytes=4096, is_deleted=True,
+            ),
+            Document(
+                owner_id=personal_user.id, organization_id=None, filename="personal.txt",
+                storage_path="personal.txt", status="completed", size_bytes=8192,
+            ),
+        ])
+        organization = db.get(Organization, admin.organization_id)
+        db.commit()
+        organization_name = organization.name
+    finally:
+        db.close()
+
+    response = client.get("/api/v1/admin/analytics", headers=headers)
+    assert response.status_code == 200
+    analytics = response.json()
+    assert analytics["organization_name"] == organization_name
+    assert analytics["organization_active"] is True
+    assert analytics["users"] == 2
+    assert analytics["active_users"] == 1
+    assert analytics["inactive_users"] == 1
+    assert analytics["documents"] == 2
+    assert analytics["document_statuses"] == {"completed": 1, "failed": 1}
+    assert analytics["storage_bytes"] == 1536
 
 
 def test_admin_without_an_organization_sees_only_their_own_numbers(client):
